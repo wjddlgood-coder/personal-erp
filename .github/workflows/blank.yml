@@ -1,7 +1,7 @@
 name: Build Android Debug APK (v2)
 
 env:
-  APP_NAME: "내 가계부"   # ★ 여기 따옴표 안을 원하는 앱 이름으로 변경하세요
+  APP_NAME: "가계부"   # ★ 여기 따옴표 안을 원하는 앱 이름으로 변경하세요
 
 on:
   push:
