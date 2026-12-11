@@ -1,4 +1,4 @@
-name: Build Android Debug APK
+name: Build Android Debug APK (v2)
 
 on:
   push:
@@ -30,28 +30,46 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
+      - name: Unpack v2 zip
+        run: |
+          V2_ZIP=$(find . -maxdepth 2 -name '*v2*.zip' | head -n 1)
+          if [ -n "$V2_ZIP" ]; then
+            rm -rf app settings.gradle.kts build.gradle.kts gradle.properties
+            unzip -o "$V2_ZIP"
+          fi
+
+      - name: Apply custom app icon if icon.png or icon.jpg exists
+        run: |
+          CUSTOM_ICON=""
+          for f in icon.png icon.jpg icon.jpeg; do
+            if [ -f "$f" ]; then CUSTOM_ICON="$f"; break; fi
+          done
+          if [ -n "$CUSTOM_ICON" ]; then
+            python3 -c "import PIL" 2>/dev/null || sudo apt-get update && sudo apt-get install -y python3-pil
+            python3 - "$CUSTOM_ICON" << 'PYEOF'
+import sys, os
+from PIL import Image, ImageOps
+img = ImageOps.fit(Image.open(sys.argv[1]).convert("RGBA"), (512, 512), method=Image.Resampling.LANCZOS)
+res = "app/src/main/res"
+for d, s in [("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+    os.makedirs(f"{res}/{d}", exist_ok=True)
+    img.resize((s, s), Image.Resampling.LANCZOS).save(f"{res}/{d}/ic_launcher.png")
+    img.resize((s, s), Image.Resampling.LANCZOS).save(f"{res}/{d}/ic_launcher_round.png")
+fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+fg.paste(img.resize((288, 288), Image.Resampling.LANCZOS), (72, 72))
+fg.save(f"{res}/mipmap-xxxhdpi/ic_launcher_foreground.png")
+fg.resize((324, 324), Image.Resampling.LANCZOS).save(f"{res}/mipmap-xxhdpi/ic_launcher_foreground.png")
+PYEOF
+          fi
+
       - name: Build Debug APK
         run: |
-          if [ -z "$(find . -maxdepth 3 -name 'settings.gradle.kts')" ]; then
-            ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' | head -n 1)
-            if [ -n "$ZIP_FILE" ]; then
-              unzip -o "$ZIP_FILE"
-            fi
-          fi
-          SETTINGS_FILE=$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: 프로젝트 파일이 아직 업로드되지 않았습니다."
-            exit 1
-          fi
-          PROJ_DIR=$(dirname "$SETTINGS_FILE")
-          echo "Project directory: $PROJ_DIR"
-          cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: personal-erp-apk
+          name: personal-erp-apk-v2
           path: app-debug.apk
           retention-days: 30
