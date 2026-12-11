@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1E3A8A</color>
+    <color name="primary_dark">#172554</color>
+    <color name="accent">#2563EB</color>
+    <color name="bg_page">#F3F4F6</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#4B5563</color>
+    <color name="status_ok">#15803D</color>
+    <color name="status_warn">#B45309</color>
+    <color name="status_err">#B91C1C</color>
+</resources>
