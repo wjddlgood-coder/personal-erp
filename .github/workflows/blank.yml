@@ -1,7 +1,7 @@
-name: Build Android Debug APK (v2)
+name: Build Android Debug APK (v3)
 
 env:
-  APP_NAME: "가계부"   # ★ 여기 따옴표 안을 원하는 앱 이름으로 변경하세요
+  APP_NAME: "가계부"   # ★ 원하는 앱 이름이 있으면 따옴표 안에 입력 (예: "내 가계부")
 
 on:
   push:
@@ -33,13 +33,16 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           fi
 
-      - name: Unpack v2 zip
+      - name: Unpack latest zip
         run: |
-          V2_ZIP=$(find . -maxdepth 2 -name '*v2*.zip' | head -n 1)
-          if [ -n "$V2_ZIP" ]; then
-            echo "Unpacking $V2_ZIP"
+          TARGET_ZIP=$(find . -maxdepth 2 -name '*v3*.zip' | head -n 1)
+          if [ -z "$TARGET_ZIP" ]; then
+            TARGET_ZIP=$(find . -maxdepth 2 -name '*.zip' | sort -r | head -n 1)
+          fi
+          if [ -n "$TARGET_ZIP" ]; then
+            echo "Unpacking $TARGET_ZIP"
             rm -rf app settings.gradle.kts build.gradle.kts gradle.properties
-            unzip -o "$V2_ZIP" -x ".github/*"
+            unzip -o "$TARGET_ZIP" -x ".github/*"
           fi
 
       - name: Apply custom app name
@@ -82,6 +85,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: personal-erp-apk-v2
+          name: personal-erp-apk-v3
           path: app-debug.apk
           retention-days: 30
