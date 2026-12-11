@@ -39,29 +39,26 @@ jobs:
             unzip -o "$V2_ZIP" -x ".github/*"
           fi
 
-      - name: Apply custom app icon if icon.png or icon.jpg exists
+      - name: Apply full-bleed custom app icon if icon.png or icon.jpg exists
         run: |
           CUSTOM_ICON=""
           for f in icon.png icon.jpg icon.jpeg; do
             if [ -f "$f" ]; then CUSTOM_ICON="$f"; break; fi
           done
           if [ -n "$CUSTOM_ICON" ]; then
-            echo "Applying custom icon: $CUSTOM_ICON"
+            echo "Applying full-bleed custom icon: $CUSTOM_ICON"
             python3 -c "import PIL" 2>/dev/null || (sudo apt-get update && sudo apt-get install -y python3-pil)
             python3 - "$CUSTOM_ICON" << 'PYEOF'
           import sys, os
           from PIL import Image, ImageOps
           img = ImageOps.fit(Image.open(sys.argv[1]).convert("RGBA"), (512, 512), method=Image.Resampling.LANCZOS)
           res = "app/src/main/res"
-          for d, s in [("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+          for d, s, fg_s in [("mipmap-xxhdpi", 144, 324), ("mipmap-xxxhdpi", 192, 432)]:
               os.makedirs(f"{res}/{d}", exist_ok=True)
               img.resize((s, s), Image.Resampling.LANCZOS).save(f"{res}/{d}/ic_launcher.png")
               img.resize((s, s), Image.Resampling.LANCZOS).save(f"{res}/{d}/ic_launcher_round.png")
-          fg = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-          fg.paste(img.resize((288, 288), Image.Resampling.LANCZOS), (72, 72))
-          fg.save(f"{res}/mipmap-xxxhdpi/ic_launcher_foreground.png")
-          fg.resize((324, 324), Image.Resampling.LANCZOS).save(f"{res}/mipmap-xxhdpi/ic_launcher_foreground.png")
-          print("Custom icon applied successfully.")
+              img.resize((fg_s, fg_s), Image.Resampling.LANCZOS).save(f"{res}/{d}/ic_launcher_foreground.png")
+          print("Full-bleed custom icon applied successfully.")
           PYEOF
           fi
 
